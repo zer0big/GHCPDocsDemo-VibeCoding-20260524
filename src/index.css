@@ -1,0 +1,88 @@
+:root {
+  --bg: #f3ede2;
+  --bg-accent: rgba(208, 127, 73, 0.16);
+  --surface: rgba(255, 249, 239, 0.88);
+  --surface-muted: rgba(255, 252, 246, 0.94);
+  --surface-strong: #e6d5be;
+  --surface-tint: #f0e1cb;
+  --border: rgba(62, 47, 34, 0.14);
+  --text: #5d5145;
+  --text-strong: #1f1a16;
+  --text-muted: #7b6d61;
+  --accent: #267860;
+  --accent-strong: #1f624f;
+  --button-text: #f8f3ea;
+  --danger: #a24734;
+  --shadow-soft: 0 18px 40px rgba(71, 48, 27, 0.12);
+  --sans: 'Aptos', 'Segoe UI', sans-serif;
+  --heading: 'Georgia', 'Times New Roman', serif;
+  --mono: 'Cascadia Mono', 'Consolas', monospace;
+  font: 16px/1.5 var(--sans);
+  color: var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.7), transparent 28%),
+    linear-gradient(135deg, var(--bg), #efe3d0 54%, #ead8c2 100%);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 1280px;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.015) 1px, transparent 1px);
+  background-size: 28px 28px;
+  opacity: 0.35;
+}
+
+#root {
+  max-width: 1600px;
+  margin: 0 auto;
+  min-height: 100vh;
+  position: relative;
+}
+
+h1,
+h2,
+h3,
+strong {
+  font-family: var(--heading);
+}
+
+h1 {
+  font-size: clamp(2.4rem, 3vw, 4.1rem);
+  line-height: 1;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+button,
+input,
+select {
+  font-family: var(--sans);
+}
+
+@media (max-width: 1220px) {
+  body {
+    min-width: 0;
+  }
+}
