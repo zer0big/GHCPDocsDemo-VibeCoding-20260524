@@ -1,319 +1,87 @@
 .app-shell {
-  display: grid;
-  gap: 24px;
-  padding: 32px;
+  min-height: 100vh;
 }
 
-.topbar {
-  display: grid;
-  grid-template-columns: minmax(320px, 1.2fr) minmax(420px, 1fr);
-  gap: 20px;
-  align-items: stretch;
+.business-hero,
+.current-status-card,
+.section-card {
+  border-radius: 1.25rem;
 }
 
-.eyebrow,
-.card-label,
-.topbar-copy,
-.muted,
-.empty-text,
-.error-text {
-  margin: 0;
+.business-hero {
+  background: linear-gradient(135deg, #f8fbff 0%, #eef4ff 48%, #eef7ff 100%);
 }
 
-.eyebrow,
-.card-label {
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.current-status-card,
+.section-card {
+  background: #ffffff;
 }
 
-.topbar-copy,
-.muted,
-.empty-text {
-  color: var(--text-muted);
+.business-eyebrow {
+  letter-spacing: 0.14em;
 }
 
-.current-card,
-.panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  box-shadow: var(--shadow-soft);
+.metric-tile {
+  border-color: rgba(13, 110, 253, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-.current-card {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 24px;
-  align-items: center;
+.status-title {
+  line-height: 1.05;
 }
 
-.current-card strong,
-.panel h2,
-.summary-block h3 {
-  color: var(--text-strong);
+.status-badge {
+  min-width: 7rem;
 }
 
-.current-meta {
-  display: grid;
-  gap: 12px;
-  justify-items: end;
+.workspace-row {
+  min-height: calc(100vh - 17rem);
 }
 
-.pill,
-.count-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: var(--surface-strong);
-  color: var(--text-strong);
-  font-weight: 700;
+.section-card {
+  box-shadow: 0 0.75rem 2rem rgba(15, 23, 42, 0.06) !important;
 }
 
-.workspace-grid {
-  display: grid;
-  grid-template-columns: minmax(260px, 0.9fr) minmax(420px, 1.4fr) minmax(320px, 1fr);
-  gap: 20px;
-  align-items: start;
+.project-list,
+.task-list {
+  min-height: 0;
 }
 
-.panel {
-  padding: 22px;
+.project-list .list-group-item {
+  border-color: rgba(148, 163, 184, 0.18);
 }
 
-.panel-wide {
-  min-height: 100%;
+.task-record {
+  background: #f8fbff;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: start;
-  margin-bottom: 18px;
-}
-
-.panel h2,
-.summary-block h3,
-h1 {
-  margin: 0;
-}
-
-.stack-form,
-.task-edit-grid,
-.inline-edit {
-  display: grid;
-  gap: 12px;
-}
-
-.stack-form {
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--surface-muted);
-  margin-bottom: 18px;
-}
-
-.stack-form label,
-.task-edit-grid,
-.inline-edit {
-  display: grid;
-  gap: 6px;
-}
-
-.stack-form span {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-input,
-select,
-button {
-  font: inherit;
-}
-
-input,
-select {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: #fffdf8;
-  color: var(--text-strong);
-  padding: 12px 14px;
-}
-
-button {
-  border: 0;
-  border-radius: 14px;
-  background: var(--accent);
-  color: var(--button-text);
-  padding: 12px 16px;
-  cursor: pointer;
-  transition:
-    transform 160ms ease,
-    background 160ms ease,
-    opacity 160ms ease;
-}
-
-button:hover:enabled {
+.task-record:hover {
   transform: translateY(-1px);
-  background: var(--accent-strong);
+  box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.06);
 }
 
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+.task-record-active {
+  border-color: rgba(13, 110, 253, 0.45) !important;
+  background: linear-gradient(135deg, #f7fbff 0%, #eef5ff 100%);
+  box-shadow: inset 0 0 0 1px rgba(13, 110, 253, 0.12);
 }
 
-.ghost-button {
-  background: var(--surface-strong);
-  color: var(--text-strong);
+.task-launch:hover {
+  color: var(--bs-primary) !important;
 }
 
-.ghost-button:hover:enabled {
-  background: var(--surface-tint);
+.summary-item {
+  border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
-.danger-button {
-  color: var(--danger);
-}
-
-.list-stack,
-.task-list,
-.summary-list,
-.project-task-list {
-  display: grid;
-  gap: 12px;
-}
-
-.list-card,
-.task-card,
-.project-task-group {
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface-muted);
-}
-
-.list-card {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px;
-  align-items: center;
-}
-
-.task-card {
-  display: grid;
-  gap: 10px;
-  padding: 10px;
-}
-
-.task-card-active {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px rgba(38, 120, 96, 0.18);
-}
-
-.task-start {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  background: transparent;
-  color: inherit;
-  padding: 14px;
-  text-align: left;
-}
-
-.task-start:hover:enabled {
-  background: rgba(38, 120, 96, 0.08);
-}
-
-.task-start span {
-  display: grid;
-  gap: 4px;
-}
-
-.task-time {
-  color: var(--text-strong);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.task-actions {
-  justify-content: flex-end;
-  padding: 0 6px 6px;
-}
-
-.button-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.button-row.compact button {
-  padding: 10px 12px;
-}
-
-.summary-block {
-  display: grid;
-  gap: 10px;
-}
-
-.summary-block + .summary-block {
-  margin-top: 18px;
-}
-
-.summary-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface-muted);
-}
-
-.summary-row-child {
-  margin-top: 8px;
-  margin-left: 12px;
-}
-
-.project-task-group {
-  padding: 10px;
-}
-
-.error-text {
-  color: var(--danger);
-  font-size: 13px;
-}
-
-@media (max-width: 1220px) {
-  .topbar,
-  .workspace-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 720px) {
-  .app-shell {
-    padding: 18px;
+@media (min-width: 1200px) {
+  .workspace-row > section {
+    max-height: calc(100vh - 17rem);
   }
 
-  .current-card,
-  .list-card,
-  .summary-row,
-  .task-start {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .current-meta {
-    justify-items: stretch;
+  .section-card .card-body {
+    min-height: 0;
   }
 }

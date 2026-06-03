@@ -20,6 +20,8 @@ import {
   updateTask,
 } from './timeTracking'
 
+const UNASSIGNED_PROJECT_KEY = '__unassigned__'
+
 function App() {
   const [store, setStore] = useState<DailyStore>(() => loadStore())
   const [tick, setTick] = useState(() => Date.now())
@@ -154,6 +156,8 @@ function App() {
 
   const summaryProjectOrder = Object.entries(projectTotals).sort((left, right) => right[1] - left[1])
   const summaryTaskOrder = Object.entries(taskTotals).sort((left, right) => right[1] - left[1])
+  const totalTrackedMinutes = Object.values(taskTotals).reduce((sum, value) => sum + value, 0)
+  const currentStatusLabel = activeSession ? '실행 중' : currentTask ? '일시 중지됨' : '대기 중'
   const dayLabel = new Date().toLocaleDateString('ko-KR', {
     year: 'numeric',
     month: 'long',
@@ -162,326 +166,454 @@ function App() {
   })
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
-        <div>
-          <p className="eyebrow">오늘의 시간 추적</p>
-          <h1>업무 타이머</h1>
-          <p className="topbar-copy">{dayLabel} 기준으로만 저장됩니다.</p>
-        </div>
-        <section className="current-card">
-          <div>
-            <p className="card-label">현재 상태</p>
-            <strong>{currentTask ? currentTask.name : '선택된 작업 없음'}</strong>
-            <p className="muted">
-              {currentProject ? currentProject.name : '프로젝트 없음'}
-              {activeSession ? ' · 실행 중' : currentTask ? ' · 일시 중지됨' : ' · 대기 중'}
-            </p>
+    <main className="app-shell container-fluid px-3 px-xl-4 py-4">
+      <header className="row g-3 mb-3 align-items-stretch">
+        <section className="col-xl-7">
+          <div className="card border-0 shadow-sm business-hero h-100">
+            <div className="card-body p-4 p-xxl-5 d-flex flex-column justify-content-between gap-4">
+              <div>
+                <span className="text-uppercase fw-semibold small text-primary-emphasis business-eyebrow">
+                  오늘의 시간 추적
+                </span>
+                <h1 className="display-6 fw-bold text-dark mt-2 mb-2">업무 타이머</h1>
+                <p className="text-secondary mb-0 fs-5">{dayLabel} 기준으로만 저장됩니다.</p>
+              </div>
+
+              <div className="row g-3">
+                <div className="col-sm-4">
+                  <div className="metric-tile rounded-4 h-100 p-3 border bg-white">
+                    <div className="text-secondary small text-uppercase fw-semibold">총 기록</div>
+                    <div className="fs-2 fw-bold text-dark mt-2">{formatDuration(totalTrackedMinutes)}</div>
+                  </div>
+                </div>
+                <div className="col-sm-4">
+                  <div className="metric-tile rounded-4 h-100 p-3 border bg-white">
+                    <div className="text-secondary small text-uppercase fw-semibold">프로젝트</div>
+                    <div className="fs-2 fw-bold text-dark mt-2">{store.projects.length}</div>
+                  </div>
+                </div>
+                <div className="col-sm-4">
+                  <div className="metric-tile rounded-4 h-100 p-3 border bg-white">
+                    <div className="text-secondary small text-uppercase fw-semibold">작업</div>
+                    <div className="fs-2 fw-bold text-dark mt-2">{store.tasks.length}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="current-meta">
-            <span className="pill">{activeSession ? formatDuration(currentElapsedMinutes) : '00m'}</span>
-            <div className="button-row">
-              <button type="button" onClick={pauseTracking} disabled={!activeSession}>
-                일시 중지
-              </button>
-              <button type="button" onClick={resumeTracking} disabled={Boolean(activeSession) || !currentTask}>
-                재개
-              </button>
-              <button type="button" onClick={stopTracking} disabled={!currentTask} className="ghost-button">
-                종료
-              </button>
+        </section>
+
+        <section className="col-xl-5">
+          <div className="card border-0 shadow-sm current-status-card h-100">
+            <div className="card-body p-4 d-flex flex-column justify-content-between gap-4">
+              <div>
+                <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
+                  <div>
+                    <span className="text-uppercase fw-semibold small text-primary-emphasis business-eyebrow">
+                      현재 상태
+                    </span>
+                    <h2 className="h1 fw-bold text-dark mt-2 mb-2 status-title">
+                      {currentTask ? currentTask.name : '선택된 작업 없음'}
+                    </h2>
+                    <p className="text-secondary mb-0 fs-5">
+                      {currentProject ? currentProject.name : '프로젝트 없음'} · {currentStatusLabel}
+                    </p>
+                  </div>
+                  <span className="badge rounded-pill text-bg-primary px-4 py-3 fs-4 fw-semibold status-badge">
+                    {activeSession ? formatDuration(currentElapsedMinutes) : '00m'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="d-flex flex-wrap gap-2 justify-content-end">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-lg"
+                  onClick={pauseTracking}
+                  disabled={!activeSession}
+                >
+                  일시 중지
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg"
+                  onClick={resumeTracking}
+                  disabled={Boolean(activeSession) || !currentTask}
+                >
+                  재개
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-light border btn-lg"
+                  onClick={stopTracking}
+                  disabled={!currentTask}
+                >
+                  종료
+                </button>
+              </div>
             </div>
           </div>
         </section>
       </header>
 
-      <section className="workspace-grid">
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <p className="card-label">프로젝트</p>
-              <h2>프로젝트 관리</h2>
-            </div>
-            <span className="count-chip">{store.projects.length}</span>
-          </div>
+      <section className="row g-3 workspace-row align-items-stretch">
+        <section className="col-xl-3 col-lg-4">
+          <div className="card border-0 shadow-sm section-card h-100">
+            <div className="card-body p-3 p-xl-4 d-flex flex-column gap-3">
+              <div className="d-flex justify-content-between align-items-start gap-3">
+                <div>
+                  <span className="text-uppercase fw-semibold small text-primary-emphasis business-eyebrow">
+                    프로젝트
+                  </span>
+                  <h2 className="h4 fw-bold text-dark mb-0 mt-2">프로젝트 관리</h2>
+                </div>
+                <span className="badge rounded-pill text-bg-light border text-dark px-3 py-2">
+                  {store.projects.length}
+                </span>
+              </div>
 
-          <form className="stack-form" onSubmit={handleProjectSubmit}>
-            <label>
-              <span>새 프로젝트 이름</span>
-              <input
-                type="text"
-                maxLength={50}
-                value={projectName}
-                onChange={(event) => setProjectName(event.target.value)}
-                placeholder="최대 50자"
-              />
-            </label>
-            <button type="submit">프로젝트 추가</button>
-            {projectError ? <p className="error-text">{projectError}</p> : null}
-          </form>
+              <form className="row g-2" onSubmit={handleProjectSubmit}>
+                <div className="col-12">
+                  <label className="form-label small text-secondary mb-1">새 프로젝트 이름</label>
+                  <input
+                    className="form-control"
+                    type="text"
+                    maxLength={50}
+                    value={projectName}
+                    onChange={(event) => setProjectName(event.target.value)}
+                    placeholder="최대 50자"
+                  />
+                </div>
+                <div className="col-12 d-grid">
+                  <button type="submit" className="btn btn-primary">
+                    프로젝트 추가
+                  </button>
+                </div>
+                {projectError ? <div className="col-12 text-danger small">{projectError}</div> : null}
+              </form>
 
-          <div className="list-stack">
-            {store.projects.map((project) => {
-              const isEditing = editingProjectId === project.id
+              <div className="list-group list-group-flush project-list flex-grow-1 overflow-auto">
+                {store.projects.map((project) => {
+                  const isEditing = editingProjectId === project.id
 
-              return (
-                <article className="list-card" key={project.id}>
-                  {isEditing ? (
-                    <div className="inline-edit">
-                      <input
-                        type="text"
-                        maxLength={50}
-                        value={editingProjectName}
-                        onChange={(event) => setEditingProjectName(event.target.value)}
-                      />
-                      <div className="button-row compact">
-                        <button type="button" onClick={() => handleProjectUpdate(project.id)}>
-                          저장
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost-button"
-                          onClick={() => {
-                            setEditingProjectId(null)
-                            setEditingProjectName('')
-                          }}
-                        >
-                          취소
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div>
-                        <strong>{project.name}</strong>
-                        <p className="muted">총 {formatDuration(projectTotals[project.id] ?? 0)}</p>
-                      </div>
-                      <div className="button-row compact">
-                        <button
-                          type="button"
-                          className="ghost-button"
-                          onClick={() => {
-                            setEditingProjectId(project.id)
-                            setEditingProjectName(project.name)
-                          }}
-                        >
-                          수정
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost-button danger-button"
-                          onClick={() => applyChange((current) => deleteProject(current, project.id))}
-                        >
-                          삭제
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </article>
-              )
-            })}
-            {store.projects.length === 0 ? <p className="empty-text">아직 프로젝트가 없습니다.</p> : null}
-          </div>
-        </section>
-
-        <section className="panel panel-wide">
-          <div className="panel-header">
-            <div>
-              <p className="card-label">작업</p>
-              <h2>작업 선택과 기록</h2>
-            </div>
-            <span className="count-chip">{store.tasks.length}</span>
-          </div>
-
-          <form className="stack-form" onSubmit={handleTaskSubmit}>
-            <label>
-              <span>새 작업 이름</span>
-              <input
-                type="text"
-                maxLength={50}
-                value={taskName}
-                onChange={(event) => setTaskName(event.target.value)}
-                placeholder="최대 50자"
-              />
-            </label>
-            <label>
-              <span>연결 프로젝트</span>
-              <select value={taskProjectId} onChange={(event) => setTaskProjectId(event.target.value)}>
-                <option value="">프로젝트 없음</option>
-                {store.projects.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit">작업 추가</button>
-            {taskError ? <p className="error-text">{taskError}</p> : null}
-          </form>
-
-          <div className="task-list">
-            {store.tasks.map((task) => {
-              const isEditing = editingTaskId === task.id
-              const project = store.projects.find((item) => item.id === task.projectId) ?? null
-              const isCurrent = store.currentTaskId === task.id
-
-              return (
-                <article className={`task-card ${isCurrent ? 'task-card-active' : ''}`} key={task.id}>
-                  {isEditing ? (
-                    <div className="task-edit-grid">
-                      <input
-                        type="text"
-                        maxLength={50}
-                        value={editingTaskName}
-                        onChange={(event) => setEditingTaskName(event.target.value)}
-                      />
-                      <select
-                        value={editingTaskProjectId}
-                        onChange={(event) => setEditingTaskProjectId(event.target.value)}
-                      >
-                        <option value="">프로젝트 없음</option>
-                        {store.projects.map((projectOption) => (
-                          <option key={projectOption.id} value={projectOption.id}>
-                            {projectOption.name}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="button-row compact">
-                        <button type="button" onClick={() => handleTaskUpdate(task.id)}>
-                          저장
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost-button"
-                          onClick={() => {
-                            setEditingTaskId(null)
-                            setEditingTaskName('')
-                            setEditingTaskProjectId('')
-                          }}
-                        >
-                          취소
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <button type="button" className="task-start" onClick={() => startTracking(task.id)}>
-                        <span>
-                          <strong>{task.name}</strong>
-                          <span className="muted">
-                            {project ? project.name : '프로젝트 없음'}
-                            {isCurrent ? activeSession ? ' · 실행 중' : ' · 일시 중지됨' : ''}
-                          </span>
-                        </span>
-                        <span className="task-time">{formatDuration(taskTotals[task.id] ?? 0)}</span>
-                      </button>
-                      <div className="button-row compact task-actions">
-                        <button
-                          type="button"
-                          className="ghost-button"
-                          onClick={() => {
-                            setEditingTaskId(task.id)
-                            setEditingTaskName(task.name)
-                            setEditingTaskProjectId(task.projectId ?? '')
-                          }}
-                        >
-                          수정
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost-button danger-button"
-                          onClick={() => applyChange((current) => deleteTask(current, task.id))}
-                        >
-                          삭제
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </article>
-              )
-            })}
-            {store.tasks.length === 0 ? (
-              <p className="empty-text">작업을 추가하면 클릭 한 번으로 타이머를 시작할 수 있습니다.</p>
-            ) : null}
-          </div>
-        </section>
-
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <p className="card-label">요약</p>
-              <h2>오늘의 합계</h2>
-            </div>
-          </div>
-
-          <div className="summary-block">
-            <h3>작업별</h3>
-            <div className="summary-list">
-              {summaryTaskOrder.map(([taskId, totalMinutes]) => {
-                const task = store.tasks.find((item) => item.id === taskId)
-
-                return (
-                  <div className="summary-row" key={taskId}>
-                    <span>{task?.name ?? '삭제된 작업'}</span>
-                    <strong>{formatDuration(totalMinutes)}</strong>
-                  </div>
-                )
-              })}
-              {summaryTaskOrder.length === 0 ? <p className="empty-text">기록된 시간이 없습니다.</p> : null}
-            </div>
-          </div>
-
-          <div className="summary-block">
-            <h3>프로젝트별</h3>
-            <div className="summary-list">
-              {summaryProjectOrder.map(([projectId, totalMinutes]) => {
-                const project = store.projects.find((item) => item.id === projectId)
-
-                return (
-                  <div className="summary-row" key={projectId}>
-                    <span>{project?.name ?? '프로젝트 없음'}</span>
-                    <strong>{formatDuration(totalMinutes)}</strong>
-                  </div>
-                )
-              })}
-              {summaryProjectOrder.length === 0 ? <p className="empty-text">프로젝트 합계가 없습니다.</p> : null}
-            </div>
-          </div>
-
-          <div className="summary-block">
-            <h3>프로젝트별 작업</h3>
-            <div className="project-task-list">
-              {Object.entries(projectTaskTotals).map(([projectId, taskEntries]) => {
-                const project = store.projects.find((item) => item.id === projectId)
-
-                return (
-                  <section className="project-task-group" key={projectId}>
-                    <div className="summary-row">
-                      <span>{project?.name ?? '프로젝트 없음'}</span>
-                      <strong>
-                        {formatDuration(
-                          Object.values(taskEntries).reduce((sum, value) => sum + value, 0),
-                        )}
-                      </strong>
-                    </div>
-                    {Object.entries(taskEntries)
-                      .sort((left, right) => right[1] - left[1])
-                      .map(([taskId, totalMinutes]) => {
-                        const task = store.tasks.find((item) => item.id === taskId)
-
-                        return (
-                          <div className="summary-row summary-row-child" key={taskId}>
-                            <span>{task?.name ?? '삭제된 작업'}</span>
-                            <strong>{formatDuration(totalMinutes)}</strong>
+                  return (
+                    <article className="list-group-item px-0 py-3" key={project.id}>
+                      {isEditing ? (
+                        <div className="d-grid gap-2">
+                          <input
+                            className="form-control"
+                            type="text"
+                            maxLength={50}
+                            value={editingProjectName}
+                            onChange={(event) => setEditingProjectName(event.target.value)}
+                          />
+                          <div className="d-flex gap-2">
+                            <button type="button" className="btn btn-primary btn-sm" onClick={() => handleProjectUpdate(project.id)}>
+                              저장
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary btn-sm"
+                              onClick={() => {
+                                setEditingProjectId(null)
+                                setEditingProjectName('')
+                              }}
+                            >
+                              취소
+                            </button>
                           </div>
-                        )
-                      })}
-                  </section>
-                )
-              })}
-              {Object.keys(projectTaskTotals).length === 0 ? (
-                <p className="empty-text">프로젝트별 작업 집계가 없습니다.</p>
-              ) : null}
+                        </div>
+                      ) : (
+                        <div className="d-flex justify-content-between gap-3 align-items-start">
+                          <div>
+                            <div className="fw-semibold text-dark">{project.name}</div>
+                            <div className="text-secondary small mt-1">총 {formatDuration(projectTotals[project.id] ?? 0)}</div>
+                          </div>
+                          <div className="btn-group btn-group-sm">
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary"
+                              onClick={() => {
+                                setEditingProjectId(project.id)
+                                setEditingProjectName(project.name)
+                              }}
+                            >
+                              수정
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-outline-danger"
+                              onClick={() => applyChange((current) => deleteProject(current, project.id))}
+                            >
+                              삭제
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  )
+                })}
+                {store.projects.length === 0 ? (
+                  <div className="text-secondary small py-2">아직 프로젝트가 없습니다.</div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="col-xl-5 col-lg-8">
+          <div className="card border-0 shadow-sm section-card h-100">
+            <div className="card-body p-3 p-xl-4 d-flex flex-column gap-3">
+              <div className="d-flex justify-content-between align-items-start gap-3">
+                <div>
+                  <span className="text-uppercase fw-semibold small text-primary-emphasis business-eyebrow">
+                    작업
+                  </span>
+                  <h2 className="h4 fw-bold text-dark mb-0 mt-2">작업 선택과 기록</h2>
+                </div>
+                <span className="badge rounded-pill text-bg-light border text-dark px-3 py-2">
+                  {store.tasks.length}
+                </span>
+              </div>
+
+              <form className="row g-2" onSubmit={handleTaskSubmit}>
+                <div className="col-md-5">
+                  <label className="form-label small text-secondary mb-1">새 작업 이름</label>
+                  <input
+                    className="form-control"
+                    type="text"
+                    maxLength={50}
+                    value={taskName}
+                    onChange={(event) => setTaskName(event.target.value)}
+                    placeholder="최대 50자"
+                  />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small text-secondary mb-1">연결 프로젝트</label>
+                  <select
+                    className="form-select"
+                    value={taskProjectId}
+                    onChange={(event) => setTaskProjectId(event.target.value)}
+                  >
+                    <option value="">프로젝트 없음</option>
+                    {store.projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-md-3 d-grid align-self-end">
+                  <button type="submit" className="btn btn-primary">
+                    작업 추가
+                  </button>
+                </div>
+                {taskError ? <div className="col-12 text-danger small">{taskError}</div> : null}
+              </form>
+
+              <div className="task-list flex-grow-1 overflow-auto d-grid gap-2">
+                {store.tasks.map((task) => {
+                  const isEditing = editingTaskId === task.id
+                  const project = store.projects.find((item) => item.id === task.projectId) ?? null
+                  const isCurrent = store.currentTaskId === task.id
+
+                  return (
+                    <article
+                      className={`task-record rounded-4 border p-3 ${isCurrent ? 'task-record-active' : ''}`}
+                      key={task.id}
+                    >
+                      {isEditing ? (
+                        <div className="row g-2 align-items-end">
+                          <div className="col-md-5">
+                            <label className="form-label small text-secondary mb-1">작업 이름</label>
+                            <input
+                              className="form-control"
+                              type="text"
+                              maxLength={50}
+                              value={editingTaskName}
+                              onChange={(event) => setEditingTaskName(event.target.value)}
+                            />
+                          </div>
+                          <div className="col-md-4">
+                            <label className="form-label small text-secondary mb-1">프로젝트</label>
+                            <select
+                              className="form-select"
+                              value={editingTaskProjectId}
+                              onChange={(event) => setEditingTaskProjectId(event.target.value)}
+                            >
+                              <option value="">프로젝트 없음</option>
+                              {store.projects.map((projectOption) => (
+                                <option key={projectOption.id} value={projectOption.id}>
+                                  {projectOption.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="col-md-3 d-flex gap-2">
+                            <button type="button" className="btn btn-primary btn-sm flex-fill" onClick={() => handleTaskUpdate(task.id)}>
+                              저장
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary btn-sm flex-fill"
+                              onClick={() => {
+                                setEditingTaskId(null)
+                                setEditingTaskName('')
+                                setEditingTaskProjectId('')
+                              }}
+                            >
+                              취소
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center">
+                          <button
+                            type="button"
+                            className="btn btn-link text-decoration-none text-start text-dark p-0 flex-grow-1 task-launch"
+                            onClick={() => startTracking(task.id)}
+                          >
+                            <div className="d-flex flex-column gap-1">
+                              <span className="fw-semibold fs-5">{task.name}</span>
+                              <span className="text-secondary">
+                                {project ? project.name : '프로젝트 없음'}
+                                {isCurrent ? activeSession ? ' · 실행 중' : ' · 일시 중지됨' : ''}
+                              </span>
+                            </div>
+                          </button>
+
+                          <div className="d-flex flex-wrap gap-2 align-items-center justify-content-end">
+                            <span className="badge text-bg-light border text-dark px-3 py-2 fs-6">
+                              {formatDuration(taskTotals[task.id] ?? 0)}
+                            </span>
+                            <div className="btn-group btn-group-sm">
+                              <button
+                                type="button"
+                                className="btn btn-outline-secondary"
+                                onClick={() => {
+                                  setEditingTaskId(task.id)
+                                  setEditingTaskName(task.name)
+                                  setEditingTaskProjectId(task.projectId ?? '')
+                                }}
+                              >
+                                수정
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-outline-danger"
+                                onClick={() => applyChange((current) => deleteTask(current, task.id))}
+                              >
+                                삭제
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  )
+                })}
+                {store.tasks.length === 0 ? (
+                  <div className="text-secondary small py-2">
+                    작업을 추가하면 클릭 한 번으로 타이머를 시작할 수 있습니다.
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="col-xl-4">
+          <div className="card border-0 shadow-sm section-card h-100">
+            <div className="card-body p-3 p-xl-4 d-flex flex-column gap-4">
+              <div>
+                <span className="text-uppercase fw-semibold small text-primary-emphasis business-eyebrow">
+                  요약
+                </span>
+                <h2 className="h4 fw-bold text-dark mb-0 mt-2">오늘의 합계</h2>
+              </div>
+
+              <section>
+                <h3 className="h6 text-secondary text-uppercase fw-semibold mb-3">작업별</h3>
+                <div className="d-grid gap-2">
+                  {summaryTaskOrder.map(([taskId, totalMinutes]) => {
+                    const task = store.tasks.find((item) => item.id === taskId)
+
+                    return (
+                      <div className="summary-item rounded-3 border px-3 py-2 bg-white" key={taskId}>
+                        <div className="d-flex justify-content-between gap-3 align-items-center">
+                          <span className="text-dark fw-medium">{task?.name ?? '삭제된 작업'}</span>
+                          <strong className="text-dark">{formatDuration(totalMinutes)}</strong>
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {summaryTaskOrder.length === 0 ? <div className="text-secondary small">기록된 시간이 없습니다.</div> : null}
+                </div>
+              </section>
+
+              <section>
+                <h3 className="h6 text-secondary text-uppercase fw-semibold mb-3">프로젝트별</h3>
+                <div className="d-grid gap-2">
+                  {summaryProjectOrder.map(([projectId, totalMinutes]) => {
+                    const project =
+                      projectId === UNASSIGNED_PROJECT_KEY
+                        ? null
+                        : store.projects.find((item) => item.id === projectId)
+
+                    return (
+                      <div className="summary-item rounded-3 border px-3 py-2 bg-white" key={projectId}>
+                        <div className="d-flex justify-content-between gap-3 align-items-center">
+                          <span className="text-dark fw-medium">{project?.name ?? '프로젝트 없음'}</span>
+                          <strong className="text-dark">{formatDuration(totalMinutes)}</strong>
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {summaryProjectOrder.length === 0 ? <div className="text-secondary small">프로젝트 합계가 없습니다.</div> : null}
+                </div>
+              </section>
+
+              <section className="flex-grow-1 overflow-auto">
+                <h3 className="h6 text-secondary text-uppercase fw-semibold mb-3">프로젝트별 작업</h3>
+                <div className="d-grid gap-3">
+                  {Object.entries(projectTaskTotals).map(([projectId, taskEntries]) => {
+                    const project =
+                      projectId === UNASSIGNED_PROJECT_KEY
+                        ? null
+                        : store.projects.find((item) => item.id === projectId)
+
+                    return (
+                      <section className="border rounded-4 p-3 bg-white" key={projectId}>
+                        <div className="d-flex justify-content-between align-items-center gap-3 mb-2">
+                          <span className="fw-semibold text-dark">{project?.name ?? '프로젝트 없음'}</span>
+                          <strong className="text-dark">
+                            {formatDuration(
+                              Object.values(taskEntries).reduce((sum, value) => sum + value, 0),
+                            )}
+                          </strong>
+                        </div>
+                        <div className="d-grid gap-2">
+                          {Object.entries(taskEntries)
+                            .sort((left, right) => right[1] - left[1])
+                            .map(([taskId, totalMinutes]) => {
+                              const task = store.tasks.find((item) => item.id === taskId)
+
+                              return (
+                                <div className="d-flex justify-content-between gap-3 small text-secondary" key={taskId}>
+                                  <span>{task?.name ?? '삭제된 작업'}</span>
+                                  <span className="fw-semibold text-dark">{formatDuration(totalMinutes)}</span>
+                                </div>
+                              )
+                            })}
+                        </div>
+                      </section>
+                    )
+                  })}
+                  {Object.keys(projectTaskTotals).length === 0 ? (
+                    <div className="text-secondary small">프로젝트별 작업 집계가 없습니다.</div>
+                  ) : null}
+                </div>
+              </section>
             </div>
           </div>
         </section>
