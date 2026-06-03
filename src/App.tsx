@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import './App.css'
+import { exportElementToPdf } from './pdfReport'
 import { formatMinuteStamp, getDateKey, loadStore, saveStore } from './storage'
 import type { DailyStore } from './types'
 import {
@@ -22,10 +23,25 @@ import {
 
 const UNASSIGNED_PROJECT_KEY = '__unassigned__'
 
+const formatSessionWindow = (startAt: string, endAt: string | null) => {
+  const start = new Date(startAt)
+  const end = new Date(endAt ?? startAt)
+
+  const formatTime = (value: Date) =>
+    value.toLocaleTimeString('ko-KR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+
+  return `${formatTime(start)} - ${formatTime(end)}`
+}
+
 function App() {
   const [store, setStore] = useState<DailyStore>(() => loadStore())
   const [tick, setTick] = useState(() => Date.now())
   const currentDateKeyRef = useRef(store.dateKey)
+  const reportRef = useRef<HTMLDivElement | null>(null)
   const [projectName, setProjectName] = useState('')
   const [projectError, setProjectError] = useState('')
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null)
@@ -36,6 +52,10 @@ function App() {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [editingTaskName, setEditingTaskName] = useState('')
   const [editingTaskProjectId, setEditingTaskProjectId] = useState('')
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
+  const projectNameInputId = 'project-name-input'
+  const taskNameInputId = 'task-name-input'
+  const taskProjectSelectId = 'task-project-select'
 
   useEffect(() => {
     const timerId = window.setInterval(() => {
@@ -158,12 +178,47 @@ function App() {
   const summaryTaskOrder = Object.entries(taskTotals).sort((left, right) => right[1] - left[1])
   const totalTrackedMinutes = Object.values(taskTotals).reduce((sum, value) => sum + value, 0)
   const currentStatusLabel = activeSession ? '실행 중' : currentTask ? '일시 중지됨' : '대기 중'
+  const sessionTimeline = [...store.sessions]
+    .sort((left, right) => new Date(left.startAt).getTime() - new Date(right.startAt).getTime())
+    .map((session) => {
+      const task = store.tasks.find((item) => item.id === session.taskId) ?? null
+      const project =
+        session.projectId === null
+          ? null
+          : store.projects.find((item) => item.id === session.projectId) ?? null
+      const endAt = session.endAt ?? minuteStamp
+      const minutes = Math.max(
+        0,
+        Math.floor((new Date(endAt).getTime() - new Date(session.startAt).getTime()) / 60000),
+      )
+
+      return {
+        id: session.id,
+        taskName: task?.name ?? '삭제된 작업',
+        projectName: project?.name ?? '프로젝트 없음',
+        windowLabel: formatSessionWindow(session.startAt, endAt),
+        durationLabel: formatDuration(minutes),
+      }
+    })
   const dayLabel = new Date().toLocaleDateString('ko-KR', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     weekday: 'long',
   })
+
+  const handleExportPdf = async () => {
+    if (!reportRef.current || isExportingPdf) {
+      return
+    }
+
+    try {
+      setIsExportingPdf(true)
+      await exportElementToPdf(reportRef.current, `timesheet-${store.dateKey}.pdf`)
+    } finally {
+      setIsExportingPdf(false)
+    }
+  }
 
   return (
     <main className="app-shell container-fluid px-3 px-xl-4 py-4">
@@ -198,6 +253,17 @@ function App() {
                     <div className="fs-2 fw-bold text-dark mt-2">{store.tasks.length}</div>
                   </div>
                 </div>
+              </div>
+
+              <div className="d-flex justify-content-start">
+                <button
+                  type="button"
+                  className="btn btn-outline-primary btn-lg"
+                  onClick={handleExportPdf}
+                  disabled={isExportingPdf}
+                >
+                  {isExportingPdf ? 'PDF 생성 중...' : 'PDF 작업 시간표 생성'}
+                </button>
               </div>
             </div>
           </div>
@@ -274,8 +340,11 @@ function App() {
 
               <form className="row g-2" onSubmit={handleProjectSubmit}>
                 <div className="col-12">
-                  <label className="form-label small text-secondary mb-1">새 프로젝트 이름</label>
+                  <label className="form-label small text-secondary mb-1" htmlFor={projectNameInputId}>
+                    새 프로젝트 이름
+                  </label>
                   <input
+                    id={projectNameInputId}
                     className="form-control"
                     type="text"
                     maxLength={50}
@@ -378,8 +447,11 @@ function App() {
 
               <form className="row g-2" onSubmit={handleTaskSubmit}>
                 <div className="col-md-5">
-                  <label className="form-label small text-secondary mb-1">새 작업 이름</label>
+                  <label className="form-label small text-secondary mb-1" htmlFor={taskNameInputId}>
+                    새 작업 이름
+                  </label>
                   <input
+                    id={taskNameInputId}
                     className="form-control"
                     type="text"
                     maxLength={50}
@@ -389,8 +461,11 @@ function App() {
                   />
                 </div>
                 <div className="col-md-4">
-                  <label className="form-label small text-secondary mb-1">연결 프로젝트</label>
+                  <label className="form-label small text-secondary mb-1" htmlFor={taskProjectSelectId}>
+                    연결 프로젝트
+                  </label>
                   <select
+                    id={taskProjectSelectId}
                     className="form-select"
                     value={taskProjectId}
                     onChange={(event) => setTaskProjectId(event.target.value)}
@@ -618,6 +693,143 @@ function App() {
           </div>
         </section>
       </section>
+
+      <div className="pdf-report-sheet" aria-hidden="true">
+        <div className="pdf-report-content" ref={reportRef}>
+          <header className="mb-4 pb-3 border-bottom">
+            <div className="d-flex justify-content-between align-items-start gap-3">
+              <div>
+                <div className="text-uppercase small fw-semibold text-primary mb-2">오늘 작업 시간표</div>
+                <h1 className="h2 fw-bold text-dark mb-1">업무 타이머 일일 리포트</h1>
+                <div className="text-secondary">{dayLabel}</div>
+              </div>
+              <div className="text-end">
+                <div className="small text-secondary">총 기록 시간</div>
+                <div className="h3 fw-bold text-dark mb-0">{formatDuration(totalTrackedMinutes)}</div>
+              </div>
+            </div>
+          </header>
+
+          <section className="mb-4">
+            <h2 className="h5 fw-bold text-dark mb-3">프로젝트별 작업 총 소요 시간</h2>
+            <div className="pdf-table">
+              <div className="pdf-table-header">
+                <span>프로젝트</span>
+                <span>작업</span>
+                <span className="text-end">소요 시간</span>
+              </div>
+              {Object.entries(projectTaskTotals)
+                .sort((left, right) => {
+                  const leftTotal = Object.values(left[1]).reduce((sum, value) => sum + value, 0)
+                  const rightTotal = Object.values(right[1]).reduce((sum, value) => sum + value, 0)
+                  return rightTotal - leftTotal
+                })
+                .flatMap(([projectId, taskEntries]) => {
+                  const project =
+                    projectId === UNASSIGNED_PROJECT_KEY
+                      ? null
+                      : store.projects.find((item) => item.id === projectId) ?? null
+                  const orderedEntries = Object.entries(taskEntries).sort((left, right) => right[1] - left[1])
+
+                  return orderedEntries.map(([taskId, totalMinutes], index) => {
+                    const task = store.tasks.find((item) => item.id === taskId) ?? null
+
+                    return (
+                      <div className="pdf-table-row" key={`${projectId}-${taskId}`}>
+                        <span>{index === 0 ? project?.name ?? '프로젝트 없음' : ''}</span>
+                        <span>{task?.name ?? '삭제된 작업'}</span>
+                        <span className="text-end">{formatDuration(totalMinutes)}</span>
+                      </div>
+                    )
+                  })
+                })}
+              {Object.keys(projectTaskTotals).length === 0 ? (
+                <div className="pdf-table-row pdf-empty-row">
+                  <span>기록된 프로젝트 작업 시간이 없습니다.</span>
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="mb-4">
+            <h2 className="h5 fw-bold text-dark mb-3">프로젝트별 총 소요 시간</h2>
+            <div className="pdf-table">
+              <div className="pdf-table-header pdf-two-column">
+                <span>프로젝트</span>
+                <span className="text-end">소요 시간</span>
+              </div>
+              {summaryProjectOrder.map(([projectId, totalMinutes]) => {
+                const project =
+                  projectId === UNASSIGNED_PROJECT_KEY
+                    ? null
+                    : store.projects.find((item) => item.id === projectId) ?? null
+
+                return (
+                  <div className="pdf-table-row pdf-two-column" key={`project-total-${projectId}`}>
+                    <span>{project?.name ?? '프로젝트 없음'}</span>
+                    <span className="text-end">{formatDuration(totalMinutes)}</span>
+                  </div>
+                )
+              })}
+              {summaryProjectOrder.length === 0 ? (
+                <div className="pdf-table-row pdf-empty-row">
+                  <span>기록된 프로젝트 시간이 없습니다.</span>
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="mb-4">
+            <h2 className="h5 fw-bold text-dark mb-3">작업별 총 소요 시간</h2>
+            <div className="pdf-table">
+              <div className="pdf-table-header pdf-two-column">
+                <span>작업</span>
+                <span className="text-end">소요 시간</span>
+              </div>
+              {summaryTaskOrder.map(([taskId, totalMinutes]) => {
+                const task = store.tasks.find((item) => item.id === taskId) ?? null
+
+                return (
+                  <div className="pdf-table-row pdf-two-column" key={`task-total-${taskId}`}>
+                    <span>{task?.name ?? '삭제된 작업'}</span>
+                    <span className="text-end">{formatDuration(totalMinutes)}</span>
+                  </div>
+                )
+              })}
+              {summaryTaskOrder.length === 0 ? (
+                <div className="pdf-table-row pdf-empty-row">
+                  <span>기록된 작업 시간이 없습니다.</span>
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          <section>
+            <h2 className="h5 fw-bold text-dark mb-3">오늘 수행한 작업 목록</h2>
+            <div className="pdf-table">
+              <div className="pdf-table-header pdf-timeline-header">
+                <span>시간</span>
+                <span>프로젝트</span>
+                <span>작업</span>
+                <span className="text-end">소요 시간</span>
+              </div>
+              {sessionTimeline.map((item) => (
+                <div className="pdf-table-row pdf-timeline-row" key={item.id}>
+                  <span>{item.windowLabel}</span>
+                  <span>{item.projectName}</span>
+                  <span>{item.taskName}</span>
+                  <span className="text-end">{item.durationLabel}</span>
+                </div>
+              ))}
+              {sessionTimeline.length === 0 ? (
+                <div className="pdf-table-row pdf-empty-row">
+                  <span>오늘 기록된 작업이 없습니다.</span>
+                </div>
+              ) : null}
+            </div>
+          </section>
+        </div>
+      </div>
     </main>
   )
 }

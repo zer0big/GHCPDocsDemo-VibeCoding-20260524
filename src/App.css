@@ -76,6 +76,69 @@
   border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
+.pdf-report-sheet {
+  position: fixed;
+  left: -200vw;
+  top: 0;
+  width: 210mm;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.pdf-report-content {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 16mm;
+  background: #ffffff;
+  color: #111827;
+  font-family: 'Segoe UI Variable Text', 'Aptos', 'Segoe UI', sans-serif;
+}
+
+.pdf-table {
+  display: grid;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.pdf-table-header,
+.pdf-table-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 0.7fr;
+  gap: 12px;
+  padding: 10px 12px;
+  align-items: start;
+}
+
+.pdf-table-header {
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.pdf-table-row {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.pdf-table-row:last-child {
+  border-bottom: 0;
+}
+
+.pdf-two-column {
+  grid-template-columns: 1.6fr 0.7fr;
+}
+
+.pdf-timeline-header,
+.pdf-timeline-row {
+  grid-template-columns: 1fr 1fr 1.2fr 0.7fr;
+}
+
+.pdf-empty-row {
+  grid-template-columns: 1fr;
+  color: #64748b;
+}
+
 @media (min-width: 1200px) {
   .workspace-row > section {
     max-height: calc(100vh - 17rem);
